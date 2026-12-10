@@ -55,6 +55,18 @@ async function persist(cache: CacheData, today: string): Promise<void> {
   }
 }
 
+function removeMissingCachedImages(cache: CacheData): void {
+  for (const [date, picture] of Object.entries(cache.pictures)) {
+    if (!picture.uri.startsWith('file://')) continue;
+    const cachedFile = new File(CACHE_DIRECTORY, `${date}.jpg`);
+    if (!cachedFile.exists) {
+      delete cache.pictures[date];
+    } else {
+      cache.pictures[date] = { ...picture, uri: cachedFile.uri };
+    }
+  }
+}
+
 function latestCachedContent(cache: CacheData): { picture: DailyPicture; quote: DailyQuote } | null {
   const latestPicture = Object.keys(cache.pictures).sort().at(-1);
   const latestQuote = Object.keys(cache.quotes).sort().at(-1);
@@ -67,7 +79,9 @@ function latestCachedContent(cache: CacheData): { picture: DailyPicture; quote: 
 
 export async function loadCachedDailyContent(date = new Date()): Promise<{ picture: DailyPicture; quote: DailyQuote } | null> {
   const today = localDateKey(date);
-  const cache = pruneCache(await readCache(), today);
+  const rawCache = await readCache();
+  removeMissingCachedImages(rawCache);
+  const cache = pruneCache(rawCache, today);
   await persist(cache, today);
   return latestCachedContent(cache);
 }
@@ -77,7 +91,7 @@ async function getBingPicture(date: string): Promise<DailyPicture> {
   if (!response.ok) throw new Error('必应图片请求失败');
   const payload = await response.json() as { images?: Array<{ url?: string; urlbase?: string; title?: string; copyright?: string; copyrightlink?: string }> };
   const item = payload.images?.[0];
-  const path = item?.url || (item?.urlbase ? `${item.urlbase}_320x240.jpg` : '');
+  const path = item?.urlbase ? `${item.urlbase}_640x360.jpg` : item?.url || '';
   if (!path) throw new Error('必应图片数据为空');
   const uri = path.startsWith('http') ? path : `https://www.bing.com${path}`;
   return { uri, title: item?.title || '必应每日一图', copyright: item?.copyright || 'Bing', copyrightLink: item?.copyrightlink || '', date };
@@ -88,7 +102,9 @@ async function downloadPicture(uri: string, date: string): Promise<string> {
     CACHE_DIRECTORY.create({ intermediates: true, idempotent: true });
     const destination = new File(CACHE_DIRECTORY, `${date}.jpg`);
     if (destination.exists) return destination.uri;
-    return (await File.downloadFileAsync(uri, CACHE_DIRECTORY, { idempotent: true })).uri;
+    const downloaded = await File.downloadFileAsync(uri, destination, { idempotent: true });
+    if (!downloaded.exists || !downloaded.size) throw new Error('图片文件下载不完整');
+    return downloaded.uri;
   } catch {
     return uri;
   }
@@ -104,7 +120,9 @@ async function getQuote(date: string): Promise<DailyQuote> {
 
 export async function loadDailyContent(date = new Date()): Promise<{ picture: DailyPicture; quote: DailyQuote }> {
   const key = localDateKey(date);
-  const cache = pruneCache(await readCache(), key);
+  const rawCache = await readCache();
+  removeMissingCachedImages(rawCache);
+  const cache = pruneCache(rawCache, key);
   await persist(cache, key);
   if (cache.pictures[key] && cache.quotes[key]) {
     return { picture: cache.pictures[key], quote: cache.quotes[key] };
