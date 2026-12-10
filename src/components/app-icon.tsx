@@ -10,6 +10,7 @@ import {
   CloudSnow,
   CloudSun,
   Groceries,
+  Image as ImageIcon,
   LandPlot,
   Palette,
   PiggyBank,
@@ -24,6 +25,7 @@ import { ICON_NAMES, type AppIconName } from '../config/icons';
 
 const ICON_COMPONENTS = {
   Groceries,
+  Image: ImageIcon,
   CalendarDays,
   Settings,
   ShoppingCart,

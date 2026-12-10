@@ -59,6 +59,13 @@ export function nextMarket(from: Date, villages: Village[] = DEFAULT_VILLAGES): 
   return { date, villages: [] };
 }
 
+export function marketDateLabel(date: Date, today = new Date()): string {
+  const dateNumber = (value: Date) => Date.UTC(value.getFullYear(), value.getMonth(), value.getDate());
+  const days = Math.round((dateNumber(date) - dateNumber(today)) / 86_400_000);
+  const nearbyLabels = ['今天', '明天', '后天', '大后天'];
+  return nearbyLabels[days] ?? toLunarDate(date).dayLabel;
+}
+
 export function monthDates(year: number, monthIndex: number): Date[] {
   const first = new Date(year, monthIndex, 1);
   const mondayOffset = (first.getDay() + 6) % 7;

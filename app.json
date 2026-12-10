@@ -16,12 +16,17 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.xiangcundaji.app"
+      "bundleIdentifier": "com.xiangcundaji.app",
+      "icon": {
+        "light": "./assets/app-icon.png",
+        "dark": "./assets/app-icon-dark.png",
+        "tinted": "./assets/app-icon-tinted.png"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FDF0DC",
         "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
         "monochromeImage": "./assets/android-monochrome-icon.png"
       },
       "package": "com.xiangcundaji.app",
